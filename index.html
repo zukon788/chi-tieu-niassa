@@ -4,6 +4,7 @@
 <meta name="claude:search" content="Sổ chi tiêu chung cho một nhà ở tập thể, dùng trên điện thoại. Người trong nhà ghi khoản đi chợ, theo dõi quỹ góp hằng tháng, tiền cần hoàn cho người ứng trước và tổng kết cuối tháng, xuất Excel. Giao diện đỏ cà chua, nút vàng.">
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="Chi tiêu Niassa"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#b3261e">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap">
 <style>
@@ -23,7 +24,7 @@ header{background:var(--do);color:#fff;padding:10px 0 22px}
 h1{font-size:17px;font-weight:600;margin:0}
 header button{color:#fff;padding:0 12px}
 .thang{margin:2px 0 4px -12px;justify-content:flex-start}#toi{margin-left:auto;background:#fff;color:#a4211a;font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toi u{text-underline-offset:3px}
-#ai{display:grid;gap:10px;margin:16px 0}#ai button{border:2px solid var(--vien);min-height:64px;font-size:20px;font-weight:700}#ai button[aria-pressed=true]{background:var(--do);border-color:var(--do);color:#fff}.thang b{font-weight:600}
+#d-ai .phu[data-a=caidat],#ai-mh{width:100%;margin-top:10px}#ai{display:grid;gap:10px;margin:16px 0}#ai button{border:2px solid var(--vien);min-height:64px;font-size:20px;font-weight:700}#ai button[aria-pressed=true]{background:var(--do);border-color:var(--do);color:#fff}.thang b{font-weight:600}
 .so{font-size:clamp(42px,13vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .so small{font-size:.36em;font-weight:600;letter-spacing:0}
 .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.25);margin:14px 0 8px;overflow:hidden}
@@ -72,6 +73,9 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 #bao button{font-weight:700;padding:0 10px;text-decoration:underline}
 #tt{background:var(--vang);color:#3b2300;text-align:center;font-size:14px;font-weight:600;padding:5px 12px}
 .ng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+#mh{background:var(--o);border-bottom:1px solid var(--vien)}#mh .w{display:flex;gap:8px;align-items:center;padding-top:8px;padding-bottom:8px}#mh .nut{flex:1}#mh .an{padding:0 12px;font-weight:600;color:var(--mo)}
+#mh-buoc{list-style:none;margin:14px 0;padding:0}#mh-buoc li{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--vien)}#mh-buoc li>span{flex:1}#mh-buoc small{display:block;color:var(--mo);font-size:14px}
+#mh-buoc svg{flex:none;width:52px;height:52px;padding:12px;border-radius:14px;background:var(--o);color:var(--chu-do);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 </style></head><body>
 <div id="tt" hidden></div>
 <header><div class="w">
@@ -79,6 +83,7 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
  <div class="hang thang"><button data-a="lui" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button data-a="toi" aria-label="Tháng sau">›</button><button data-a="doiten" id="toi">Chọn tên</button></div>
  <p id="chuyen"></p><p>Quỹ còn lại</p><div class="so" id="con"></div><div class="bar"><i id="thanh"></i></div><p id="mota"></p>
 </div></header>
+<div id="mh" hidden><div class="w"><button class="nut" data-a="luumh">Lưu ra màn hình chính</button><button class="an" data-a="anmh">Để sau</button></div></div>
 <nav><div class="w" role="tablist">
  <button role="tab" data-a="tab" data-v="so">Sổ chợ</button><button role="tab" data-a="tab" data-v="quy" id="tab-quy">Quỹ, hoàn tiền</button><button role="tab" data-a="tab" data-v="tk">Tổng kết</button>
 </div></nav>
@@ -110,6 +115,11 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
  <p>Bấm vào tên của bạn. Máy này sẽ nhớ, lần sau mở là vào thẳng sổ.</p>
  <div id="ai"></div>
  <button type="button" class="phu" data-a="caidat" id="ai-cd">Cài đặt quỹ và người trong nhà</button>
+ <button type="button" class="phu" data-a="luumh" id="ai-mh">Lưu ra màn hình chính</button>
+</form></dialog>
+<dialog id="d-mh"><form>
+ <div class="hang"><h2>Lưu ra màn hình chính</h2><button type="button" data-a="dong" class="phu">Đóng</button></div>
+ <p id="mh-dau"></p><ol id="mh-buoc"></ol><p id="mh-cuoi"></p>
 </form></dialog>
 <dialog id="d-pin"><form id="form-pin"><h2>Nhập mã vào nhà</h2><label for="p-pin">Mã</label><input id="p-pin" inputmode="numeric" autocomplete="off"><p class="loi" id="p-loi"></p><div class="cuoi"><button class="nut">Vào sổ</button></div></form></dialog>
 <div id="bao" role="status" hidden></div>
@@ -225,7 +235,7 @@ const doiThang=(t,k)=>{const d=new Date(Number(t.slice(0,4)),Number(t.slice(5))-
 function ve(){
  if(!S){if(loiMang)$('m').innerHTML='<p class="trong">Chưa mở được sổ. Kiểm tra mạng, web sẽ tự thử lại.</p>';return}
  const T=tinh(thang),co=T.dau+T.tt;
- $('them').hidden=tab!=='so';
+ $('them').hidden=tab!=='so';$('mh').hidden=!coMH()||!toi||kho.get('anmh',0);
  $('ten-thang').textContent=thangTen(thang);
  $('toi').innerHTML=toi?'Bạn là: '+esc(ten(toi))+' · <u>Đổi</u>':'Chọn tên';
  $('chuyen').textContent=ghiThu(thang)?'Tháng ghi thử, không tính sang '+thangTen(BATDAU).toLowerCase():'Tháng trước chuyển qua: '+thuaThieu(T.dau)+(T.dau?' MT':'');
@@ -280,7 +290,7 @@ function veTK(T){
 }
 const nguoiTK=T=>S.cd.nguoi.map(p=>[p.ten,tong(T.thu.filter(r=>r.nguoi===p.id&&r.loai==='Góp quỹ')),T.con<0?T.bu.find(x=>x.id===p.id)?.no||0:0,tong(T.chi.filter(r=>r.nguoi===p.id)),tong(T.no.filter(r=>r.nguoi===p.id&&r.ngay.slice(0,7)===thang))]).filter((r,i)=>!S.cd.nguoi[i].nghi||r[1]||r[3]);
 
-function bao(s,hoanTac){const b=$('bao');b.innerHTML='<span></span>'+(hoanTac?'<button>Hoàn tác</button>':'<i></i>');b.firstChild.textContent=s;b.hidden=false;if(hoanTac)b.lastChild.onclick=()=>{b.hidden=true;hoanTac()};clearTimeout(bao.h);bao.h=setTimeout(()=>b.hidden=true,7000)}
+function bao(s,hoanTac,nhan='Hoàn tác'){const b=$('bao');b.innerHTML='<span></span>'+(hoanTac?'<button>'+nhan+'</button>':'<i></i>');b.firstChild.textContent=s;b.hidden=false;if(hoanTac)b.lastChild.onclick=()=>{b.hidden=true;hoanTac()};clearTimeout(bao.h);bao.h=setTimeout(()=>b.hidden=true,7000)}
 const idMoi=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8).padEnd(6,'0');
 
 /* ----- form ghi khoản ----- */
@@ -319,11 +329,39 @@ let C;
 /* hỏi tên: không chọn sẵn ai; tên chỉ nhớ trên máy, không gắn vào địa chỉ để chép link gửi đi không kèm tên */
 function moAi(){
  $('ai').innerHTML=dangO().map(p=>`<button type="button" data-a="latoi" data-id="${esc(p.id)}" aria-pressed="${toi===p.id}">${esc(p.ten)}</button>`).join('');
- $('ai-dong').hidden=!toi;$('ai-cd').hidden=!toi||!laQuy();$('d-ai').showModal();$('d-ai').focus();
+ $('ai-dong').hidden=!toi;$('ai-cd').hidden=!toi||!laQuy();$('ai-mh').hidden=!toi||!coMH();$('d-ai').showModal();$('d-ai').focus();
 }
 $('d-ai').oncancel=e=>{if(!toi)e.preventDefault()};
 function nhoToi(id){toi=id;kho.set('toi',toi);if(run)google.script.history?.replace(null,{toi},'');else boTen()}
 function boTen(){if(!run&&may)history.replaceState(null,'','#'+(ngan?ngan[1]:'k='+may))}
+/* ----- lưu ra màn hình chính ----- */
+/* iPhone: không gắn manifest để biểu tượng giữ nguyên địa chỉ đang mở, kèm mã sau dấu #; bộ nhớ của biểu tượng tách khỏi Safari nên phải có mã.
+   Android: gắn manifest để có hộp cài đặt; biểu tượng dùng chung bộ nhớ với trình duyệt nên mở thẳng được sổ. */
+const iOS=/iP(hone|ad|od)/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const android=/Android/.test(navigator.userAgent);
+const tuMH=!!navigator.standalone||matchMedia('(display-mode:standalone)').matches;
+let hopCai=null;
+const coMH=()=>!!may&&!run&&!tuMH&&(iOS||android);
+if(!run&&android&&location.protocol.startsWith('http')){const l=document.createElement('link');l.rel='manifest';l.href='manifest.json';document.head.append(l);
+ addEventListener('beforeinstallprompt',e=>{e.preventDefault();hopCai=e});
+ addEventListener('appinstalled',()=>{hopCai=null;kho.set('anmh',1);if($('d-mh').open)$('d-mh').close();ve();bao('Đã lưu. Từ nay mở bằng biểu tượng giỏ chợ')})}
+const HINH={chiase:'<path d="M12 15V3M8 7l4-4 4 4M7 10H5v11h14V10h-2"/>',cham:'<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="4"/>',chamdoc:'<path d="M12 5h.01M12 12h.01M12 19h.01" stroke-width="4"/>',cong:'<rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/>',xong:'<path d="M4 12l5 5L20 6"/>'};
+async function luuMH(){
+ if(hopCai){const h=hopCai;hopCai=null;h.prompt();const kq=await h.userChoice;if(kq.outcome==='accepted'){kho.set('anmh',1);ve()}return}
+ const cu=!/Version\/(2[6-9]|[3-9]\d)/.test(navigator.userAgent),saf=!/CriOS|EdgiOS|FxiOS/.test(navigator.userAgent);
+ const chon=['cong','Kéo xuống, chọn <b>Thêm vào MH chính</b>','Chưa thấy thì bấm Xem thêm. Máy tiếng Anh: Add to Home Screen.'],xong=['xong','Bấm <b>Thêm</b> ở góc trên bên phải','Máy tiếng Anh: Add.'];
+ const buoc=!iOS?[['chamdoc','Bấm nút <b>ba chấm</b> của trình duyệt','Thường ở góc trên bên phải.'],['cong','Chọn <b>Thêm vào màn hình chính</b>','Có máy ghi là Cài đặt ứng dụng.'],['xong','Bấm <b>Cài đặt</b> hoặc <b>Thêm</b>','']]
+  :!saf?[['chiase','Bấm nút <b>Chia sẻ</b> của trình duyệt','Thường nằm cạnh ô địa chỉ. Chưa thấy thì mở link này bằng Safari.'],chon,xong]
+  :cu?[['chiase','Bấm nút <b>Chia sẻ</b> ở thanh dưới của Safari','Không thấy thanh dưới thì vuốt nhẹ trang xuống.'],chon,xong]
+  :[['cham','Bấm nút <b>ba chấm</b> ở góc dưới bên phải','Thanh dưới có sẵn nút Chia sẻ thì bỏ qua bước này.'],['chiase','Bấm <b>Chia sẻ</b>',''],chon,xong];
+ $('mh-dau').textContent=iOS?'iPhone không cho web tự lưu, làm theo các bước sau, cứ để nguyên bảng này:':'Làm theo các bước sau:';
+ $('mh-buoc').innerHTML=buoc.map(([h,t,n],i)=>`<li><svg viewBox="0 0 24 24" aria-hidden="true">${HINH[h]}</svg><span>${i+1}. ${t}${n?'<small>'+n+'</small>':''}</span></li>`).join('');
+ $('mh-cuoi').textContent='Xong thì mở bằng biểu tượng giỏ chợ. Đã lưu rồi thì không cần làm lại.';
+ /* trong lúc bảng mở, địa chỉ kèm tên để biểu tượng trên iPhone vào thẳng đúng người */
+ if(iOS&&toi)history.replaceState(null,'','#'+(ngan?ngan[1]+'-'+toi.slice(1):'k='+may+'&toi='+toi));
+ $('d-mh').showModal();$('d-mh').focus();
+}
+$('d-mh').onclose=()=>{if(iOS)boTen()};
 function moCD(){C={nguoi:S.cd.nguoi.map(p=>({...p})),ql:S.cd.quanly};$('c-muc').value=vnd(S.cd.muc);$('c-loi').textContent='';veCD();$('d-cd').showModal()}
 function veCD(){
  $('c-ng').innerHTML=C.nguoi.map((p,i)=>`<div class="ng"><input aria-label="Tên người ${i+1}" id="c-ten${i}" data-i="${i}" value="${esc(p.ten)}" maxlength="40"><button type="button" class="phu" data-a="nghi" data-i="${i}">${p.nghi?'Ở lại':'Đã chuyển đi'}</button></div>`).join('');
@@ -360,6 +398,8 @@ async function excel(){
   bang(b,['STT','Ngày','Nội dung','Nhóm','Thu','Chi','Người','Nguồn tiền','Ngày hoàn'],[...T.cs,...T.thu,...T.chi].sort((x,y)=>x.ngay<y.ngay?-1:x.ngay>y.ngay?1:0).map((r,i)=>[i+1,ngayVN(r.ngay)+'/'+r.ngay.slice(0,4),r.nd,r.loai==='Chi'?r.nhom:r.loai,r.loai==='Chi'||r.nguon==='Thiếu'?null:r.tien,r.loai==='Chi'||r.nguon==='Thiếu'?r.tien:null,ten(r.nguoi),r.loai!=='Chi'?'':r.nguon==='Ứng'?'Ứng tiền túi':'Quỹ',r.hoan?ngayVN(r.hoan)+'/'+r.hoan.slice(0,4):r.nguon==='Ứng'?'Chờ hoàn':'']),[5,6]);
   const data=new Blob([await wb.xlsx.writeBuffer()],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}),filename='ChiTieu_NhaCongVu_Niassa_'+thang+'.xlsx';
   if(window.claude?.use){const d=await window.claude.use('downloads');if(!d)throw new Error('khung xem này không cho tải file');await d.save({filename,data})}
+  else if(iOS&&tuMH&&navigator.canShare?.({files:[new File([data],filename,{type:data.type})]})){ /* mở từ biểu tượng iPhone không có nút tải về */
+   bao('File Excel đã xong',()=>navigator.share({files:[new File([data],filename,{type:data.type})]}).catch(()=>{}),'Lưu, gửi');return}
   else{const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=filename;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(l.href),60000)}
   bao('Đã tạo file Excel');
  }catch(e){bao('Chưa xuất được: '+(e.message||e))}
@@ -379,7 +419,7 @@ const viec={
  xoa:()=>{const id=F.id;$('d-chi').close();luu([{id,xoa:1}]);bao('Đã xóa')},
  hoan:b=>{const r=dsHien().filter(x=>x.id===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(r[0].nguoi),()=>hoan(r,''))},
  hoanhet:b=>{const r=tinh(thang).no.filter(x=>x.nguoi===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(b.dataset.id),()=>hoan(r,''))},
- excel,chep,caidat:()=>{$('d-ai').close();moCD()},doiten:()=>moAi(),dong:b=>b.closest('dialog').close(),
+ excel,chep,caidat:()=>{$('d-ai').close();moCD()},doiten:()=>moAi(),luumh:()=>{if($('d-ai').open)$('d-ai').close();luuMH()},anmh:()=>{kho.set('anmh',1);ve();bao('Khi cần, bấm vào tên bạn ở góc trên để lưu')},dong:b=>b.closest('dialog').close(),
  latoi:b=>{nhoToi(b.dataset.id);$('d-ai').close();ve();bao('Chào '+ten(toi)+', máy này đã nhớ tên bạn')},
  nghi:b=>{const p=C.nguoi[b.dataset.i];if(!p.nghi&&p.id===C.ql){$('c-loi').textContent='Chọn người giữ quỹ khác trước đã.';return}p.nghi=p.nghi?0:1;veCD()},
  themnguoi:()=>{C.nguoi.push({id:'p'+(Math.max(...C.nguoi.map(p=>Number(p.id.slice(1))))+1),ten:'Người mới',nghi:0});veCD()}
@@ -391,14 +431,17 @@ const chay=()=>{trangThai();ve();dongBo()};
 /* tên người nằm trên link (?toi=p2) vì Google không giữ bộ nhớ trình duyệt giữa các lần mở */
 if(run&&google.script.url)google.script.url.getLocation(l=>{const p=l.parameter?.toi;if(/^p\d+$/.test(p)){toi=p;kho.set('toi',p)}chay()});
 else if(thieuMa){
- const sai=()=>{$('m').innerHTML='<p class="trong">Link này thiếu mã kết nối hoặc sai mã.<br>Hãy mở lại đúng link đầy đủ đã được gửi trong nhóm.</p>'};
+ const sai=()=>{$('m').innerHTML='<p class="trong">Link này thiếu mã kết nối hoặc sai mã.<br>Dán link đã được gửi trong nhóm vào đây, chỉ cần làm một lần.</p><form id="form-link"><label for="o-link">Link trong nhóm</label><input id="o-link" autocomplete="off" autocapitalize="none" spellcheck="false"><p class="loi" id="link-loi" role="alert"></p><div class="cuoi"><button class="nut">Vào sổ</button></div></form>';
+  $('form-link').onsubmit=e=>{e.preventDefault();const v=$('o-link').value.trim(),h=v.includes('#')?v.slice(v.indexOf('#')+1):v;
+   if(!/^([a-z2-9]{10}(-\d+)?|k=[\w-]{40,}(&toi=p\d+)?)$/.test(h)){$('link-loi').textContent='Link chưa đúng, chép lại cả dòng giúp.';return}
+   history.replaceState(null,'','#'+h);location.reload()}};
  $('them').hidden=true;
  if(giai)moKhoa(ngan[1]).then(k=>{kho.set('may',k);kho.set('ngan',ngan[1]+MO.d);if(kho.get('may',null)===k)location.reload();else sai()}).catch(sai);else sai();
 }
-else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p);boTen()}chay()}
+else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){if(!(tuMH&&toi)){toi=p;kho.set('toi',p)}boTen()}chay()} /* mở từ biểu tượng: tên đã đổi trên máy được ưu tiên hơn tên trong địa chỉ */
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225110654';
+const BAN='20261225111520';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
