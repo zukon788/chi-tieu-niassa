@@ -22,7 +22,8 @@ header{background:var(--do);color:#fff;padding:10px 0 22px}
 .hang{display:flex;align-items:center;justify-content:space-between;gap:8px}
 h1{font-size:17px;font-weight:600;margin:0}
 header button{color:#fff;padding:0 12px}
-.thang{margin:2px -12px 0;justify-content:flex-start}.thang b{font-weight:600}
+.thang{margin:2px 0 4px -12px;justify-content:flex-start}#toi{margin-left:auto;background:#fff;color:#a4211a;font-weight:600;font-size:14.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#toi u{text-underline-offset:3px}
+#ai{display:grid;gap:10px;margin:16px 0}#ai button{border:2px solid var(--vien);min-height:64px;font-size:20px;font-weight:700}#ai button[aria-pressed=true]{background:var(--do);border-color:var(--do);color:#fff}.thang b{font-weight:600}
 .so{font-size:clamp(42px,13vw,64px);font-weight:800;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .so small{font-size:.36em;font-weight:600;letter-spacing:0}
 .bar{height:12px;border-radius:6px;background:rgba(255,255,255,.25);margin:14px 0 8px;overflow:hidden}
@@ -74,8 +75,8 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 </style></head><body>
 <div id="tt" hidden></div>
 <header><div class="w">
- <div class="hang"><h1>Chi tiêu nhà Công vụ Niassa</h1><button data-a="caidat" id="toi" aria-label="Cài đặt">Cài đặt</button></div>
- <div class="hang thang"><button data-a="lui" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button data-a="toi" aria-label="Tháng sau">›</button></div>
+ <div class="hang"><h1>Chi tiêu nhà Công vụ Niassa</h1></div>
+ <div class="hang thang"><button data-a="lui" aria-label="Tháng trước">‹</button><b id="ten-thang"></b><button data-a="toi" aria-label="Tháng sau">›</button><button data-a="doiten" id="toi">Chọn tên</button></div>
  <p id="chuyen"></p><p>Quỹ còn lại</p><div class="so" id="con"></div><div class="bar"><i id="thanh"></i></div><p id="mota"></p>
 </div></header>
 <nav><div class="w" role="tablist">
@@ -96,14 +97,19 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 </form></dialog>
 <dialog id="d-cd"><form id="form-cd" novalidate>
  <div class="hang"><h2>Cài đặt</h2><button type="button" data-a="dong" class="phu">Đóng</button></div>
- <fieldset><legend>Điện thoại này là của ai?</legend><div class="chon" id="c-toi"></div></fieldset>
- <div id="c-quy">
+ <div>
  <fieldset><legend>Người trong nhà</legend><div id="c-ng"></div><button type="button" class="phu" data-a="themnguoi">Thêm người</button></fieldset>
  <label for="c-ql">Người giữ quỹ</label><select id="c-ql"></select>
  <label for="c-muc">Công ty cấp mỗi tháng (MT)</label><input id="c-muc" inputmode="numeric" autocomplete="off">
  </div>
  <p class="loi" id="c-loi" role="alert"></p>
  <div class="cuoi"><button class="nut">Lưu cài đặt</button></div>
+</form></dialog>
+<dialog id="d-ai"><form>
+ <div class="hang"><h2>Bạn là ai?</h2><button type="button" data-a="dong" class="phu" id="ai-dong">Đóng</button></div>
+ <p>Bấm vào tên của bạn. Máy này sẽ nhớ, lần sau mở là vào thẳng sổ.</p>
+ <div id="ai"></div>
+ <button type="button" class="phu" data-a="caidat" id="ai-cd">Cài đặt quỹ và người trong nhà</button>
 </form></dialog>
 <dialog id="d-pin"><form id="form-pin"><h2>Nhập mã vào nhà</h2><label for="p-pin">Mã</label><input id="p-pin" inputmode="numeric" autocomplete="off"><p class="loi" id="p-loi"></p><div class="cuoi"><button class="nut">Vào sổ</button></div></form></dialog>
 <div id="bao" role="status" hidden></div>
@@ -185,7 +191,7 @@ async function dongBo(cdMoi){
   for(const k in gui)if(cho[k]===gui[k])delete cho[k];
   kho.set('cho',cho);S=kq;kho.set('data',S);loiMang=false;if(!dangO().some(p=>p.id===toi))toi=null;return true;
  }catch(e){loiMang=e.message||String(e);return false}
- finally{dangGui=false;trangThai();ve();if(S&&!toi&&!$('d-cd').open&&!$('d-pin').open)moCD();
+ finally{dangGui=false;trangThai();ve();if(S&&!toi&&!$('d-ai').open&&!$('d-cd').open&&!$('d-pin').open)moAi();
   if(loiMang||Object.keys(cho).length){clearTimeout(henGio);henGio=setTimeout(dongBo,loiMang?15000:300)}}
 }
 function ap(ds,t){const r=ds.find(x=>x.id===t.id);if(r)Object.assign(r,t);else ds.push({...t})}
@@ -221,7 +227,7 @@ function ve(){
  const T=tinh(thang),co=T.dau+T.tt;
  $('them').hidden=tab!=='so';
  $('ten-thang').textContent=thangTen(thang);
- $('toi').textContent=toi?ten(toi):'Cài đặt';
+ $('toi').innerHTML=toi?'Bạn là: '+esc(ten(toi))+' · <u>Đổi</u>':'Chọn tên';
  $('chuyen').textContent=ghiThu(thang)?'Tháng ghi thử, không tính sang '+thangTen(BATDAU).toLowerCase():'Tháng trước chuyển qua: '+thuaThieu(T.dau)+(T.dau?' MT':'');
  $('con').innerHTML=vnd(T.con)+' <small>MT</small>';
  $('thanh').style.width=(co>0?Math.min(100,T.tc/co*100):T.tc?100:0)+'%';
@@ -310,19 +316,25 @@ $('form').onsubmit=e=>{e.preventDefault();
 };
 /* ----- cài đặt ----- */
 let C;
-function moCD(){C={toi,nguoi:S.cd.nguoi.map(p=>({...p})),ql:S.cd.quanly};$('c-muc').value=vnd(S.cd.muc);$('c-loi').textContent='';$('c-quy').hidden=!laQuy();veCD();$('d-cd').showModal()}
+/* hỏi tên: không chọn sẵn ai; tên chỉ nhớ trên máy, không gắn vào địa chỉ để chép link gửi đi không kèm tên */
+function moAi(){
+ $('ai').innerHTML=dangO().map(p=>`<button type="button" data-a="latoi" data-id="${esc(p.id)}" aria-pressed="${toi===p.id}">${esc(p.ten)}</button>`).join('');
+ $('ai-dong').hidden=!toi;$('ai-cd').hidden=!toi||!laQuy();$('d-ai').showModal();$('d-ai').focus();
+}
+$('d-ai').oncancel=e=>{if(!toi)e.preventDefault()};
+function nhoToi(id){toi=id;kho.set('toi',toi);if(run)google.script.history?.replace(null,{toi},'');else boTen()}
+function boTen(){if(!run&&may)history.replaceState(null,'','#'+(ngan?ngan[1]:'k='+may))}
+function moCD(){C={nguoi:S.cd.nguoi.map(p=>({...p})),ql:S.cd.quanly};$('c-muc').value=vnd(S.cd.muc);$('c-loi').textContent='';veCD();$('d-cd').showModal()}
 function veCD(){
- $('c-toi').innerHTML=C.nguoi.filter(p=>!p.nghi).map(p=>`<button type="button" data-a="latoi" data-id="${esc(p.id)}" aria-pressed="${C.toi===p.id}">${esc(p.ten||'…')}</button>`).join('');
  $('c-ng').innerHTML=C.nguoi.map((p,i)=>`<div class="ng"><input aria-label="Tên người ${i+1}" id="c-ten${i}" data-i="${i}" value="${esc(p.ten)}" maxlength="40"><button type="button" class="phu" data-a="nghi" data-i="${i}">${p.nghi?'Ở lại':'Đã chuyển đi'}</button></div>`).join('');
  $('c-ql').innerHTML=C.nguoi.filter(p=>!p.nghi).map(p=>`<option value="${esc(p.id)}"${p.id===C.ql?' selected':''}>${esc(p.ten)}</option>`).join('');
 }
 $('c-ng').oninput=e=>{C.nguoi[e.target.dataset.i].ten=e.target.value};$('c-ng').onchange=()=>veCD();
 $('c-ql').onchange=e=>C.ql=e.target.value;
 $('form-cd').onsubmit=async e=>{e.preventDefault();const muc=so($('c-muc').value),ql=$('c-ql').value;
- const l=!C.toi?'Chọn điện thoại này là của ai.':C.nguoi.some(p=>!p.ten.trim())?'Còn người chưa có tên.':!muc?'Nhập số tiền công ty cấp.':'';
+ const l=C.nguoi.some(p=>!p.ten.trim())?'Còn người chưa có tên.':!muc?'Nhập số tiền công ty cấp.':'';
  if(l){$('c-loi').textContent=l;return}
  const moi={muc,quanly:ql,nguoi:C.nguoi.map(p=>({...p,ten:p.ten.trim()}))};
- toi=C.toi;kho.set('toi',toi);if(run)google.script.history?.replace(null,{toi},'');else if(may)history.replaceState(null,'',ngan?'#'+ngan[1]+'-'+toi.slice(1):'#k='+may+'&toi='+toi);
  if(JSON.stringify(moi)!==JSON.stringify(S.cd)){$('c-loi').textContent='Đang lưu…';if(!await dongBo(moi)){$('c-loi').textContent='Chưa lưu được, bấm lại giúp.';return}}
  $('d-cd').close();ve()};
 $('form-pin').onsubmit=e=>{e.preventDefault();kho.set('pin',$('p-pin').value.trim());$('d-pin').close();dongBo()};
@@ -367,12 +379,12 @@ const viec={
  xoa:()=>{const id=F.id;$('d-chi').close();luu([{id,xoa:1}]);bao('Đã xóa')},
  hoan:b=>{const r=dsHien().filter(x=>x.id===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(r[0].nguoi),()=>hoan(r,''))},
  hoanhet:b=>{const r=tinh(thang).no.filter(x=>x.nguoi===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(b.dataset.id),()=>hoan(r,''))},
- excel,chep,caidat:()=>S&&moCD(),dong:b=>b.closest('dialog').close(),
- latoi:b=>{C.toi=b.dataset.id;veCD()},
- nghi:b=>{const p=C.nguoi[b.dataset.i];if(!p.nghi&&p.id===C.ql){$('c-loi').textContent='Chọn người giữ quỹ khác trước đã.';return}p.nghi=p.nghi?0:1;if(p.nghi&&C.toi===p.id)C.toi=null;veCD()},
+ excel,chep,caidat:()=>{$('d-ai').close();moCD()},doiten:()=>moAi(),dong:b=>b.closest('dialog').close(),
+ latoi:b=>{nhoToi(b.dataset.id);$('d-ai').close();ve();bao('Chào '+ten(toi)+', máy này đã nhớ tên bạn')},
+ nghi:b=>{const p=C.nguoi[b.dataset.i];if(!p.nghi&&p.id===C.ql){$('c-loi').textContent='Chọn người giữ quỹ khác trước đã.';return}p.nghi=p.nghi?0:1;veCD()},
  themnguoi:()=>{C.nguoi.push({id:'p'+(Math.max(...C.nguoi.map(p=>Number(p.id.slice(1))))+1),ten:'Người mới',nghi:0});veCD()}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&/^(gop|chuyensang|thukhac|hoan|hoanhet|nghi|themnguoi)$/.test(b.dataset.a)&&!laQuy())return;if(b&&(S||b.dataset.a==='dong'))viec[b.dataset.a](b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&/^(gop|chuyensang|thukhac|hoan|hoanhet|nghi|themnguoi|caidat)$/.test(b.dataset.a)&&!laQuy())return;if(b&&(S||b.dataset.a==='dong'))viec[b.dataset.a](b)});
 const thieuMa=giai||location.hostname.endsWith('.github.io')&&!may;
 if(thu&&!thieuMa){if(!S)S=mau();if(!toi)toi='p1'}
 const chay=()=>{trangThai();ve();dongBo()};
@@ -383,10 +395,10 @@ else if(thieuMa){
  $('them').hidden=true;
  if(giai)moKhoa(ngan[1]).then(k=>{kho.set('may',k);kho.set('ngan',ngan[1]+MO.d);if(kho.get('may',null)===k)location.reload();else sai()}).catch(sai);else sai();
 }
-else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
+else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p);boTen()}chay()}
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225103830';
+const BAN='20261225110654';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
