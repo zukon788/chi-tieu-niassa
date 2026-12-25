@@ -199,14 +199,18 @@ const ten=id=>S.cd.nguoi.find(p=>p.id===id)?.ten||'(không rõ)';
 const net=a=>a.reduce((t,r)=>t+(r.loai==='Chi'||r.nguon==='Thiếu'?-r.tien:r.tien),0);
 const thuaThieu=n=>n<0?'thiếu '+vnd(-n):n?'thừa '+vnd(n):'0';
 const dangO=()=>S.cd.nguoi.filter(p=>!p.nghi);
+/* sổ chính thức tính từ BATDAU; các tháng trước đó là ghi thử, không cộng sang */
+const BATDAU='2027-01';
+const ghiThu=t=>t.slice(0,7)<BATDAU;
 function tinh(th){
- const ds=dsHien(),tr=ds.filter(r=>r.ngay.slice(0,7)<th),nay=ds.filter(r=>r.ngay.slice(0,7)===th),la=(a,c)=>a.filter(r=>r.loai!=='Chuyển sang'&&(r.loai==='Chi')===c);
+ const ds=dsHien().filter(r=>ghiThu(r.ngay)===ghiThu(th)),tr=ds.filter(r=>r.ngay.slice(0,7)<th),nay=ds.filter(r=>r.ngay.slice(0,7)===th),la=(a,c)=>a.filter(r=>r.loai!=='Chuyển sang'&&(r.loai==='Chi')===c);
  const chi=la(nay,true),thu=la(nay,false),cs=nay.filter(r=>r.loai==='Chuyển sang'),dau=net(tr)+net(cs),no=ds.filter(r=>r.loai==='Chi'&&r.nguon==='Ứng'&&!r.hoan);
- const tc=tong(chi),tt=tong(thu),nhom={};for(const r of chi)nhom[r.nhom||'Amiga, cúng, khác']=(nhom[r.nhom||'Amiga, cúng, khác']||0)+r.tien;
+ /* xem trước tháng chưa tới: cộng sẵn khoản công ty sẽ cấp */
+ const cap=th>homNay().slice(0,7)?S.cd.muc:0,tc=tong(chi),tt=tong(thu)+cap,nhom={};for(const r of chi)nhom[r.nhom||'Amiga, cúng, khác']=(nhom[r.nhom||'Amiga, cúng, khác']||0)+r.tien;
  /* thiếu bao nhiêu thì chia đều cho những người không giữ quỹ; ai đóng rồi thì trừ phần người đó */
  const gop=id=>tong(thu.filter(r=>r.loai==='Góp quỹ'&&r.nguoi===id)),khac=dangO().filter(p=>p.id!==S.cd.quanly),ai=khac.length?khac:dangO();
  const thieu=Math.max(0,tc-dau-tt+ai.reduce((t,p)=>t+gop(p.id),0)),bu=ai.map((p,i)=>{const phan=Math.floor(thieu/ai.length)+(i<thieu%ai.length?1:0),da=gop(p.id);return{id:p.id,phan,da,no:Math.max(0,phan-da)}});
- return{ds,chi,thu,cs,thieu,bu,dau,tc,tt,con:dau+tt-tc,no,mat:net(ds)+tong(no),nhom:Object.entries(nhom).sort((a,b)=>b[1]-a[1]),coTruoc:tr.length>0};
+ return{ds,cap,chi,thu,cs,thieu,bu,dau,tc,tt,con:dau+tt-tc,no,mat:net(ds)+tong(no),nhom:Object.entries(nhom).sort((a,b)=>b[1]-a[1]),coTruoc:tr.length>0};
 }
 const thangTen=t=>'Tháng '+Number(t.slice(5))+'/'+t.slice(0,4);
 const cuoiThang=t=>t+'-'+p2(new Date(Number(t.slice(0,4)),Number(t.slice(5)),0).getDate());
@@ -218,7 +222,7 @@ function ve(){
  $('them').hidden=tab!=='so';
  $('ten-thang').textContent=thangTen(thang);
  $('toi').textContent=toi?ten(toi):'Cài đặt';
- $('chuyen').textContent='Tháng trước chuyển qua: '+thuaThieu(T.dau)+(T.dau?' MT':'');
+ $('chuyen').textContent=ghiThu(thang)?'Tháng ghi thử, không tính sang '+thangTen(BATDAU).toLowerCase():'Tháng trước chuyển qua: '+thuaThieu(T.dau)+(T.dau?' MT':'');
  $('con').innerHTML=vnd(T.con)+' <small>MT</small>';
  $('thanh').style.width=(co>0?Math.min(100,T.tc/co*100):T.tc?100:0)+'%';
  $('mota').textContent='Đã chi '+vnd(T.tc)+(co>0?' trên '+vnd(co):'')+' MT'+(T.con<0?', âm quỹ':'');
@@ -245,11 +249,11 @@ function veQuy(T){
   a.sort((x,y)=>x.ngay<y.ngay?-1:1).map(r=>`<div class="dong"><span>${esc(r.nd)}<small>${esc(ngayVN(r.ngay))} · ${vnd(r.tien)} MT</small></span>${laQL?`<button class="phu" style="background:var(--bg)" data-a="hoan" data-id="${esc(r.id)}">Đã chuyển</button>`:''}</div>`).join('')+'</div>'}
  if(T.no.length&&!laQL)h+=`<p>${esc(ten(ql))} chuyển tiền xong sẽ bấm xác nhận trên máy của mình.</p>`;
  h+=`<h2>Tháng trước chuyển qua</h2><div class="o">${T.dau<0?'Thiếu, trừ vào quỹ tháng này':T.dau?'Thừa, cộng vào quỹ tháng này':'Không thừa, không thiếu'}<div class="so2">${vnd(T.dau)}</div></div>`+T.cs.map(r=>dong(r,laQL?'Nhập tay, bấm để sửa':'Nhập tay')).join('');
- if(!T.coTruoc&&!T.cs.length)h+=!laQL?'':'<div class="nuts"><button class="phu" data-a="chuyensang">Nhập tiền thừa/thiếu tháng trước</button></div>';
+ if(!T.coTruoc&&!T.cs.length)h+=(thang===BATDAU?`<p>${esc(ten(ql))} chốt tháng trước còn thừa hay thiếu rồi nhập vào đây.</p>`:'')+(!laQL?'':'<div class="nuts"><button class="phu" data-a="chuyensang">Nhập tiền thừa/thiếu tháng trước</button></div>');
  else if(T.coTruoc)h+='<p>Web tự tính từ sổ tháng trước.</p>';
  const dongThu=a=>a.map(r=>dong(r,esc(ngayVN(r.ngay))+' · '+esc(ten(r.nguoi)))).join('');
- h+='<h2>Tiền vào quỹ '+thangTen(thang).toLowerCase()+'</h2>'+dongThu(T.thu.filter(r=>r.loai!=='Góp quỹ'));
- if(laQL)h+='<div class="nuts"><button class="phu" data-a="thukhac">+ Thu khác</button></div>';
+ h+='<h2>Tiền vào quỹ '+thangTen(thang).toLowerCase()+'</h2>'+dongThu(T.thu.filter(r=>r.loai!=='Góp quỹ'))+(T.cap?`<div class="dong"><span>Công ty cấp<small>Tự vào sổ ngày 01/${thang.slice(5)}</small></span><span class="tien">+${vnd(T.cap)}</span></div>`:'');
+ if(laQL&&!T.cap)h+='<div class="nuts"><button class="phu" data-a="thukhac">+ Thu khác</button></div>';
  h+='<h2>Đóng bù khi thiếu</h2>';
  if(!T.thieu)h+='<p>Quỹ còn đủ, chưa ai phải đóng bù.</p>';
  else{h+=`<p>${thang===homNay().slice(0,7)?'Tính đến hôm nay thiếu':'Tháng này thiếu'} <b>${vnd(T.thieu)} MT</b>, chia đều cho ${esc(T.bu.map(x=>ten(x.id)).join(' và '))}.</p>`;
@@ -261,10 +265,10 @@ function veTK(T){
  if(!T.chi.length&&!T.thu.length)return'<p class="trong">Tháng này chưa có số liệu.</p>';
  const tr=tinh(doiThang(thang,-1)),max=T.nhom[0]?.[1]||1;
  let h='<h2>'+(T.nhom.length?esc(T.nhom[0][0])+' chiếm '+Math.round(T.nhom[0][1]/T.tc*100)+'% tiền chi':'Chưa có khoản chi')+'</h2>';
- if(tr.tc)h+=`<p>Cả tháng chi ${vnd(T.tc)} MT, ${T.tc===tr.tc?'bằng':T.tc>tr.tc?'nhiều hơn':'ít hơn'} tháng trước${T.tc===tr.tc?'':' '+vnd(Math.abs(T.tc-tr.tc))+' MT'}.</p>`;
+ if(tr.tc&&ghiThu(doiThang(thang,-1))===ghiThu(thang))h+=`<p>Cả tháng chi ${vnd(T.tc)} MT, ${T.tc===tr.tc?'bằng':T.tc>tr.tc?'nhiều hơn':'ít hơn'} tháng trước${T.tc===tr.tc?'':' '+vnd(Math.abs(T.tc-tr.tc))+' MT'}.</p>`;
  h+=T.nhom.map(([g,t])=>`<div class="nhom"><span class="hang"><span>${esc(g)}</span><span class="tien">${vnd(t)}</span></span><div><i style="width:${t/max*100}%"></i></div></div>`).join('');
- h+='<h2>Quyết toán tháng</h2><table>'+[['Tháng trước chuyển qua (thừa/thiếu)',T.dau],['Thu trong tháng',T.tt],['Chi trong tháng',-T.tc],['Còn lại chuyển tháng sau',T.con]].map((r,i)=>`<tr><td>${i===3?'<b>'+r[0]+'</b>':r[0]}</td><td class="tien">${vnd(r[1])}</td></tr>`).join('')+'</table>';
- h+=`<p>${T.con<0?`Quỹ thiếu <b>${vnd(-T.con)} MT</b>. Cần đóng bù: ${T.bu.filter(x=>x.no).map(x=>esc(ten(x.id))+' <b>'+vnd(x.no)+' MT</b>').join(', ')}.`:T.con?`Quỹ còn thừa <b>${vnd(T.con)} MT</b>, chuyển sang tháng sau.`:'Quỹ vừa đủ, không thừa không thiếu.'}</p>`;
+ h+='<h2>Quyết toán tháng</h2><table>'+[['Tháng trước chuyển qua (thừa/thiếu)',T.dau],['Thu trong tháng',T.tt],['Chi trong tháng',-T.tc],[ghiThu(thang)?'Còn lại (ghi thử)':'Còn lại chuyển tháng sau',T.con]].map((r,i)=>`<tr><td>${i===3?'<b>'+r[0]+'</b>':r[0]}</td><td class="tien">${vnd(r[1])}</td></tr>`).join('')+'</table>';
+ h+=`<p>${T.con<0?`Quỹ thiếu <b>${vnd(-T.con)} MT</b>. Cần đóng bù: ${T.bu.filter(x=>x.no).map(x=>esc(ten(x.id))+' <b>'+vnd(x.no)+' MT</b>').join(', ')}.`:T.con?`Quỹ còn thừa <b>${vnd(T.con)} MT</b>, ${ghiThu(thang)?'chỉ là số ghi thử':'chuyển sang tháng sau'}.`:'Quỹ vừa đủ, không thừa không thiếu.'}</p>`;
  h+='<h2>Theo từng người</h2><table><tr><th>Tên</th><th>Đã bù</th><th>Còn bù</th><th>Đi chợ</th><th>Chờ hoàn</th></tr>'+nguoiTK(T).map(r=>'<tr>'+r.map((c,i)=>'<td>'+(i?vnd(c):esc(c))+'</td>').join('')+'</tr>').join('')+'</table>';
  return h+'<div class="nuts"><button class="nut" data-a="excel">Xuất Excel</button><button class="phu" data-a="chep">Chép tổng kết để gửi nhóm</button></div>';
 }
@@ -296,7 +300,7 @@ for(const i of['f-tien','c-muc']){
 }
 $('form').onsubmit=e=>{e.preventDefault();
  const tien=so($('f-tien').value),nd=$('f-nd').value.trim()||(F.loai==='Chi'?F.nhom||'':''),ngay=$('f-ngay').value;
- const l=!tien?'Nhập số tiền đã.':tien>100000000?'Số tiền quá lớn, kiểm tra lại.':F.loai==='Chi'&&!F.nhom?'Chọn một nhóm.':!nd?'Ghi nội dung vài chữ để cuối tháng còn nhớ.':!ngay?'Chọn ngày.':ngay>homNay()?'Ngày này chưa tới, chọn lại.':'';
+ const l=!tien?'Nhập số tiền đã.':tien>100000000?'Số tiền quá lớn, kiểm tra lại.':F.loai==='Chi'&&!F.nhom?'Chọn một nhóm.':!nd?'Ghi nội dung vài chữ để cuối tháng còn nhớ.':!ngay?'Chọn ngày.':ngay>homNay()&&!(F.loai==='Chuyển sang'&&ngay===BATDAU+'-01')?'Ngày này chưa tới, chọn lại.':'';
  if(l){$('f-loi').textContent=l;return}
  const nguon=F.loai==='Chuyển sang'?F.nguon:F.loai==='Chi'&&F.nguoi!==S.cd.quanly?F.nguon:'Quỹ',m={ngay,loai:F.loai,nd,nhom:F.loai==='Chi'?F.nhom:'',tien,nguoi:F.nguoi,nguon},t={id:F.id};
  if(F.moi)Object.assign(t,m,{hoan:'',ghi:toi||''});
@@ -353,7 +357,7 @@ async function chep(){const s=vanBan(tinh(thang));try{await navigator.clipboard.
 const hoan=(rs,ngay)=>luu(rs.map(r=>({id:r.id,hoan:ngay})));
 const viec={
  tab:b=>{tab=b.dataset.v;ve();scrollTo(0,0)},
- lui:()=>{thang=doiThang(thang,-1);ve()},toi:()=>{if(thang<homNay().slice(0,7)){thang=doiThang(thang,1);ve()}},
+ lui:()=>{thang=doiThang(thang,-1);ve()},toi:()=>{const nay=homNay().slice(0,7);if(thang<(nay>BATDAU?nay:BATDAU)){thang=doiThang(thang,1);ve()}},
  them:()=>{const p=toi||S.cd.quanly;moForm({id:idMoi(),loai:'Chi',nhom:'',nguoi:p,nguon:'Ứng',ngay:homNay()},true)},
  sua:b=>{const r=dsHien().find(x=>x.id===b.dataset.id);if(r&&duocSua(r))moForm(r)},
  gop:b=>moForm({id:idMoi(),loai:'Góp quỹ',nd:'Đóng bù '+thangTen(thang).toLowerCase(),tien:Number(b.dataset.t),nguoi:b.dataset.id,ngay:thang===homNay().slice(0,7)?homNay():cuoiThang(thang)},true),
@@ -382,7 +386,7 @@ else if(thieuMa){
 else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225100444';
+const BAN='20261225103529';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
