@@ -148,7 +148,8 @@ const kho={get(k,m){try{return JSON.parse(localStorage.getItem('ncv-'+k))??m}cat
 
 /* Nhóm chi tiêu rút từ sổ cũ; từ khóa dùng để tự chọn nhóm khi gõ nội dung */
 const NHOM={
- 'Thịt, trứng':'thịt|thit|bò|heo|lợn|gà|ngan|vịt|dê|sườn|trứng|trung|đùi|cánh|galinha|giò|chả',
+ 'Thịt, trứng':'thịt|thit|bò|heo|lợn|dê|sườn|trứng|trung|giò|chả',
+ 'Gà, ngan':'gà|thịt gà|ngan|thịt ngan|vịt|thịt vịt|đùi gà|cánh gà|đùi|cánh|galinha|frango',
  'Hải sản':'cá|tôm|mực|ghẹ|cua|ngao|bạch tuộc|hải sâm|peixe',
  'Rau củ, trái cây':'rau|củ|cải|hành|ngò|cà chua|cà rốt|carot|khoai|bí|bầu|mướp|dưa|đậu|ớt|tỏi|gừng|sả|chanh|cam|táo|chuối|dứa|nho|lê|trái cây|hoa quả|xà lách|bắp|ngô|khổ qua|nấm|quế',
  'Gạo, gia vị, đồ khô':'gạo|gao|bún|mì|miến|bánh|dầu ăn|mắm|nước mắm|nước tương|tương|muối|đường|hạt nêm|mì chính|bột|sữa|dấm|giấm|cari|phomai|lạc|chè|cốt dừa',
@@ -159,8 +160,8 @@ const NHOM={
  'Ăn ngoài, tiếp khách':'ăn ngoài|ăn trưa|ăn tối|tiếp khách|nhà hàng|hotel',
  'Siêu thị, mua nhiều thứ':'bill|siêu thị|vip|shunda|shoprite',
  'Amiga, cúng, khác':'amiga|bonus|thưởng|cúng|thắp hương|taxi|đi lại'};
-/* 4 nhóm hay mua nhất trong sổ Nacala (543 trên 793 khoản): hiện sẵn thành nút, nhóm khác nằm trong danh sách sổ xuống */
-const HAY={'Rau củ, trái cây':'','Thịt, trứng':'','Siêu thị, mua nhiều thứ':'Siêu thị, nhiều thứ','Hải sản':''};
+/* 4 nhóm hay mua ở Niassa (theo sổ Nacala, thay Hải sản bằng Gà, ngan): hiện sẵn thành nút, nhóm khác nằm trong danh sách sổ xuống */
+const HAY={'Rau củ, trái cây':'','Thịt, trứng':'','Siêu thị, mua nhiều thứ':'Siêu thị, nhiều thứ','Gà, ngan':''};
 const tuKhoa=Object.entries(NHOM).flatMap(([g,s])=>s.split('|').map(k=>[k,g])).sort((a,b)=>b[0].length-a[0].length);
 function doanNhom(nd){
  let s=' '+nd.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ')+' ';const thay=[];
@@ -459,7 +460,7 @@ else if(thieuMa){
 else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){if(!(tuMH&&toi)){toi=p;kho.set('toi',p)}boTen()}chay()} /* mở từ biểu tượng: tên đã đổi trên máy được ưu tiên hơn tên trong địa chỉ */
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225112256';
+const BAN='20261225112945';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
