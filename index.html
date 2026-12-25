@@ -86,8 +86,8 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 <dialog id="d-chi"><form id="form" novalidate>
  <div class="hang"><h2 id="f-td"></h2><button type="button" data-a="dong" class="phu">Đóng</button></div>
  <label for="f-tien">Số tiền (MT)</label><input id="f-tien" inputmode="numeric" autocomplete="off" placeholder="0">
- <label for="f-nd">Nội dung</label><input id="f-nd" autocomplete="off" maxlength="300">
- <fieldset id="k-nhom"><legend>Nhóm</legend><div class="chon" id="f-nhom"></div></fieldset>
+ <fieldset id="k-nhom"><legend>Mua gì?</legend><div class="chon" id="f-nhom"></div></fieldset>
+ <label for="f-nd" id="l-nd">Nội dung</label><input id="f-nd" autocomplete="off" maxlength="300">
  <fieldset id="k-nguoi"><legend id="l-nguoi"></legend><div class="chon" id="f-nguoi"></div></fieldset>
  <fieldset id="k-nguon"><legend id="l-nguon"></legend><div class="chon" id="f-nguon"></div></fieldset>
  <label for="f-ngay">Ngày</label><input id="f-ngay" type="date">
@@ -141,7 +141,16 @@ function doanNhom(nd){
 
 /* chạy trong Google thì dùng google.script.run; chạy ở trang ngoài thì lấy mã kết nối trên link (#k=...) */
 const run=typeof google!=='undefined'&&google.script?.run;
-const may=run?null:location.hash.match(/k=([\w-]{40,})/)?.[1]||kho.get('may',null);
+/* link ngắn #<mã 10 ký tự>[-số người]: mã ngắn mở khóa mã kết nối đã mã hóa trong MO (tạo bằng cong-cu/tao-ma-ngan.js) */
+const MO={lan:600000,s:'o+94Qext2GUbyxlGHyM+zQ==',iv:'DzX2Z8bOL1KKbogF',d:'jmzDQD5UdtEIBtjwdh7IcFuldK+Z5B6sjy0R0NJ2k6NJZJ2HTA57TFQ4rzovgz0mAkdvvfQgJ3Spvpolc5zmQK99ufZ2Wq9HY1SlP+NWtQ5dmvV7Lo4W4vRY'};
+const ngan=run?null:location.hash.match(/^#([a-z2-9]{10})(?:-(\d+))?$/);
+const giai=ngan&&kho.get('ngan',null)!==ngan[1]+MO.d;
+const may=run||giai?null:location.hash.match(/k=([\w-]{40,})/)?.[1]||kho.get('may',null);
+async function moKhoa(ma){
+ const b=v=>Uint8Array.from(atob(v),c=>c.charCodeAt(0)),k=await crypto.subtle.importKey('raw',new TextEncoder().encode(ma),'PBKDF2',false,['deriveKey']);
+ const a=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:b(MO.s),iterations:MO.lan},k,{name:'AES-GCM',length:256},false,['decrypt']);
+ return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b(MO.iv)},a,b(MO.d)));
+}
 if(may)kho.set('may',may);
 const that=run||may;
 const thu=!that;
@@ -216,7 +225,7 @@ const nhan=r=>r.nguon!=='Ứng'?'':r.hoan?' <span class="the x">đã hoàn '+esc
 function veSo(T){
  if(!T.chi.length)return'<p class="trong">Tháng này chưa ghi khoản nào.<br>Đi chợ xong bấm nút vàng bên dưới.</p>';
  const n={};for(const r of T.chi)(n[r.ngay]??=[]).push(r);
- return Object.keys(n).sort().reverse().map(d=>{const t=new Date(d+'T12:00');return`<div class="ngay"><span>${['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][t.getDay()]}, ${esc(ngayVN(d))}</span><span>${vnd(tong(n[d]))}</span></div>`+n[d].reverse().map(r=>dong(r,esc(r.nhom)+' · '+esc(ten(r.nguoi))+nhan(r))).join('')}).join('');
+ return Object.keys(n).sort().reverse().map(d=>{const t=new Date(d+'T12:00');return`<div class="ngay"><span>${['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][t.getDay()]}, ${esc(ngayVN(d))}</span><span>${vnd(tong(n[d]))}</span></div>`+n[d].reverse().map(r=>dong(r,(r.nd===r.nhom?'':esc(r.nhom)+' · ')+esc(ten(r.nguoi))+nhan(r))).join('')}).join('');
 }
 function veQuy(T){
  const ql=S.cd.quanly,laQL=toi===ql;let h=`<div class="hai"><div class="o">Tiền mặt ${esc(ten(ql))} đang giữ<div class="so2">${vnd(T.mat)}</div></div><div class="o">Còn phải hoàn<div class="so2">${vnd(tong(T.no))}</div></div></div>`;
@@ -255,7 +264,7 @@ const idMoi=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8).pa
 function moForm(r,moi){
  F={...r,moi,tay:!moi&&!!r.nhom};
  $('f-td').textContent=(moi?'Ghi ':'Sửa ')+{'Chi':'khoản chi','Góp quỹ':'góp quỹ','Thu khác':'khoản thu','Chuyển sang':'tiền tháng trước'}[r.loai];
- $('f-tien').value=r.tien?vnd(r.tien):'';$('f-nd').value=r.nd||'';$('f-nd').placeholder=r.loai==='Chi'?'Ví dụ: thịt bò, trứng, rau cải':'Ví dụ: công ty cấp tiền ăn';
+ $('f-tien').value=r.tien?vnd(r.tien):'';$('f-nd').value=r.loai==='Chi'&&r.nd===r.nhom?'':r.nd||'';$('l-nd').textContent=r.loai==='Chi'?'Ghi chú thêm (không bắt buộc)':'Nội dung';$('f-nd').placeholder=r.loai==='Chi'?'Ví dụ: thịt bò, trứng, rau cải':'Ví dụ: công ty cấp tiền ăn';
  $('f-ngay').value=r.ngay;$('f-loi').textContent='';$('f-xoa').hidden=!!moi;$('k-nhom').hidden=r.loai!=='Chi';$('k-nguoi').hidden=r.loai==='Chuyển sang';
  $('l-nguoi').textContent={'Chi':'Ai đi chợ, trả tiền?','Góp quỹ':'Ai góp?','Thu khác':'Ai nhận?'}[r.loai];
  veForm();$('d-chi').showModal();if(moi&&!r.tien)$('f-tien').focus();
@@ -273,8 +282,8 @@ for(const i of['f-tien','c-muc']){
  $(i).onpaste=e=>{e.preventDefault();const n=so(e.clipboardData.getData('text').trim().replace(/[.,]\d{1,2}$/,''));e.target.value=n?vnd(n):''};
 }
 $('form').onsubmit=e=>{e.preventDefault();
- const tien=so($('f-tien').value),nd=$('f-nd').value.trim(),ngay=$('f-ngay').value;
- const l=!tien?'Nhập số tiền đã.':tien>100000000?'Số tiền quá lớn, kiểm tra lại.':!nd?'Ghi nội dung vài chữ để cuối tháng còn nhớ.':!ngay?'Chọn ngày.':ngay>homNay()?'Ngày này chưa tới, chọn lại.':F.loai==='Chi'&&!F.nhom?'Chọn một nhóm.':'';
+ const tien=so($('f-tien').value),nd=$('f-nd').value.trim()||(F.loai==='Chi'?F.nhom||'':''),ngay=$('f-ngay').value;
+ const l=!tien?'Nhập số tiền đã.':tien>100000000?'Số tiền quá lớn, kiểm tra lại.':F.loai==='Chi'&&!F.nhom?'Chọn một nhóm.':!nd?'Ghi nội dung vài chữ để cuối tháng còn nhớ.':!ngay?'Chọn ngày.':ngay>homNay()?'Ngày này chưa tới, chọn lại.':'';
  if(l){$('f-loi').textContent=l;return}
  const nguon=F.loai==='Chuyển sang'?F.nguon:F.loai==='Chi'&&F.nguoi!==S.cd.quanly?F.nguon:'Quỹ',m={ngay,loai:F.loai,nd,nhom:F.loai==='Chi'?F.nhom:'',tien,nguoi:F.nguoi,nguon},t={id:F.id};
  if(F.moi)Object.assign(t,m,{hoan:'',ghi:toi||''});
@@ -296,7 +305,7 @@ $('form-cd').onsubmit=async e=>{e.preventDefault();const muc=so($('c-muc').value
  const l=!C.toi?'Chọn điện thoại này là của ai.':C.nguoi.some(p=>!p.ten.trim())?'Còn người chưa có tên.':!muc?'Nhập mức góp.':'';
  if(l){$('c-loi').textContent=l;return}
  const moi={muc,quanly:ql,nguoi:C.nguoi.map(p=>({...p,ten:p.ten.trim()}))};
- toi=C.toi;kho.set('toi',toi);if(run)google.script.history?.replace(null,{toi},'');else if(may)history.replaceState(null,'','#k='+may+'&toi='+toi);
+ toi=C.toi;kho.set('toi',toi);if(run)google.script.history?.replace(null,{toi},'');else if(may)history.replaceState(null,'',ngan?'#'+ngan[1]+'-'+toi.slice(1):'#k='+may+'&toi='+toi);
  if(JSON.stringify(moi)!==JSON.stringify(S.cd)){$('c-loi').textContent='Đang lưu…';if(!await dongBo(moi)){$('c-loi').textContent='Chưa lưu được, bấm lại giúp.';return}}
  $('d-cd').close();ve()};
 $('form-pin').onsubmit=e=>{e.preventDefault();kho.set('pin',$('p-pin').value.trim());$('d-pin').close();dongBo()};
@@ -347,13 +356,18 @@ const viec={
  themnguoi:()=>{C.nguoi.push({id:'p'+(Math.max(...C.nguoi.map(p=>Number(p.id.slice(1))))+1),ten:'Người mới',nghi:0});veCD()}
 };
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&(S||b.dataset.a==='dong'))viec[b.dataset.a](b)});
-const thieuMa=location.hostname.endsWith('.github.io')&&!may;
+const thieuMa=giai||location.hostname.endsWith('.github.io')&&!may;
 if(thu&&!thieuMa){if(!S)S=mau();if(!toi)toi='p1'}
 const chay=()=>{trangThai();ve();dongBo()};
 /* tên người nằm trên link (?toi=p2) vì Google không giữ bộ nhớ trình duyệt giữa các lần mở */
 if(run&&google.script.url)google.script.url.getLocation(l=>{const p=l.parameter?.toi;if(/^p\d+$/.test(p)){toi=p;kho.set('toi',p)}chay()});
-else if(thieuMa){$('them').hidden=true;$('m').innerHTML='<p class="trong">Link này thiếu mã kết nối.<br>Hãy mở lại đúng link đầy đủ đã được gửi trong nhóm.</p>'}
-else{const p=location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
+else if(thieuMa){
+ const sai=()=>{$('m').innerHTML='<p class="trong">Link này thiếu mã kết nối hoặc sai mã.<br>Hãy mở lại đúng link đầy đủ đã được gửi trong nhóm.</p>'};
+ $('them').hidden=true;
+ if(giai)moKhoa(ngan[1]).then(k=>{kho.set('may',k);kho.set('ngan',ngan[1]+MO.d);if(kho.get('may',null)===k)location.reload();else sai()}).catch(sai);else sai();
+}
+else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
+if(!run)window.addEventListener('hashchange',()=>location.reload());
 if(!thu){document.addEventListener('visibilitychange',()=>{if(!document.hidden)dongBo()});setInterval(()=>{if(!document.hidden&&!document.querySelector('dialog[open]'))dongBo()},60000)}
 }
 </script></body></html>
