@@ -73,6 +73,18 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 #bao button{font-weight:700;padding:0 10px;text-decoration:underline}
 #tt{background:var(--vang);color:#3b2300;text-align:center;font-size:14px;font-weight:600;padding:5px 12px}
 .ng{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-bottom:8px}
+/* form ghi khoản: nằm gọn một màn điện thoại; nút Lưu luôn dính đáy, --ban là phần bàn phím che */
+#d-chi{max-height:calc(var(--cao,100dvh) - 8px);margin-bottom:var(--ban,0px)}
+@media(min-width:620px) and (min-height:700px){#d-chi{margin-bottom:auto}}
+#form{padding:10px 18px 0}#form label,#form legend{margin:0 0 3px;font-size:13.5px}#form fieldset,#form .ndng{margin-top:10px}
+#f-tien{font-size:30px;min-height:54px;padding:2px 12px}#form input,#form select{min-height:44px;padding-top:4px;padding-bottom:4px}#form #f-tien{min-height:54px}
+#form .chon{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#form #f-nguoi{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}
+#form .chon button{padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#f-khac{margin-top:8px;font-weight:500}#f-khac.co{background:var(--do);border-color:var(--do);color:#fff;font-weight:600}#f-khac option{background:var(--bg);color:var(--ink)}
+.ndng{display:grid;grid-template-columns:minmax(0,1fr) 148px;gap:8px}#f-ngay{appearance:none;-webkit-appearance:none;padding:4px 10px}#f-ngay::-webkit-date-and-time-value{text-align:left}
+#f-loi{margin:8px 0 0;min-height:0}#f-loi:empty{display:none}
+#form .cuoi{position:sticky;bottom:0;background:var(--bg);padding:10px 0 12px}#form .cuoi .nut{min-height:50px}
+@media(max-height:620px){#form{padding-top:6px}#form fieldset,#form .ndng{margin-top:5px}#form label,#form legend{margin-bottom:0;font-size:13px;line-height:1.35}#form .chon{gap:6px}#f-khac{margin-top:6px}#form .chon button,#form input,#form select{min-height:40px}#form #f-tien{min-height:44px;font-size:26px}#form .cuoi{padding:7px 0 8px}#form .cuoi .nut{min-height:46px}}
 #mh{background:var(--o);border-bottom:1px solid var(--vien)}#mh .w{display:flex;gap:8px;align-items:center;padding-top:8px;padding-bottom:8px}#mh .nut{flex:1}#mh .an{padding:0 12px;font-weight:600;color:var(--mo)}
 #mh-buoc{list-style:none;margin:14px 0;padding:0}#mh-buoc li{display:flex;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--vien)}#mh-buoc li>span{flex:1}#mh-buoc small{display:block;color:var(--mo);font-size:14px}
 #mh-buoc svg{flex:none;width:52px;height:52px;padding:12px;border-radius:14px;background:var(--o);color:var(--chu-do);fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
@@ -92,11 +104,10 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 <dialog id="d-chi"><form id="form" novalidate>
  <div class="hang"><h2 id="f-td"></h2><button type="button" data-a="dong" class="phu">Đóng</button></div>
  <label for="f-tien">Số tiền (MT)</label><input id="f-tien" inputmode="numeric" autocomplete="off" placeholder="0">
- <fieldset id="k-nhom"><legend>Mua gì?</legend><div class="chon" id="f-nhom"></div></fieldset>
- <label for="f-nd" id="l-nd">Nội dung</label><input id="f-nd" autocomplete="off" maxlength="300">
+ <fieldset id="k-nhom"><legend>Mua gì?</legend><div class="chon" id="f-nhom"></div><select id="f-khac" aria-label="Nhóm khác"></select></fieldset>
+ <div class="ndng"><div><label for="f-nd" id="l-nd">Nội dung</label><input id="f-nd" autocomplete="off" maxlength="300"></div><div><label for="f-ngay">Ngày</label><input id="f-ngay" type="date"></div></div>
  <fieldset id="k-nguoi"><legend id="l-nguoi"></legend><div class="chon" id="f-nguoi"></div></fieldset>
  <fieldset id="k-nguon"><legend id="l-nguon"></legend><div class="chon" id="f-nguon"></div></fieldset>
- <label for="f-ngay">Ngày</label><input id="f-ngay" type="date">
  <p class="loi" id="f-loi" role="alert"></p>
  <div class="cuoi"><button type="button" class="phu" data-a="xoa" id="f-xoa">Xóa</button><button class="nut">Lưu</button></div>
 </form></dialog>
@@ -148,6 +159,8 @@ const NHOM={
  'Ăn ngoài, tiếp khách':'ăn ngoài|ăn trưa|ăn tối|tiếp khách|nhà hàng|hotel',
  'Siêu thị, mua nhiều thứ':'bill|siêu thị|vip|shunda|shoprite',
  'Amiga, cúng, khác':'amiga|bonus|thưởng|cúng|thắp hương|taxi|đi lại'};
+/* 4 nhóm hay mua nhất trong sổ Nacala (543 trên 793 khoản): hiện sẵn thành nút, nhóm khác nằm trong danh sách sổ xuống */
+const HAY={'Rau củ, trái cây':'','Thịt, trứng':'','Siêu thị, mua nhiều thứ':'Siêu thị, nhiều thứ','Hải sản':''};
 const tuKhoa=Object.entries(NHOM).flatMap(([g,s])=>s.split('|').map(k=>[k,g])).sort((a,b)=>b[0].length-a[0].length);
 function doanNhom(nd){
  let s=' '+nd.toLowerCase().normalize('NFC').replace(/[^\p{L}\p{N}]+/gu,' ')+' ';const thay=[];
@@ -297,18 +310,23 @@ const idMoi=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8).pa
 function moForm(r,moi){
  F={...r,moi,tay:!moi&&!!r.nhom};
  $('f-td').textContent=(moi?'Ghi ':'Sửa ')+{'Chi':'khoản chi','Góp quỹ':'tiền đóng bù','Thu khác':'khoản thu','Chuyển sang':'tiền tháng trước'}[r.loai];
- $('f-tien').value=r.tien?vnd(r.tien):'';$('f-nd').value=r.loai==='Chi'&&r.nd===r.nhom?'':r.nd||'';$('l-nd').textContent=r.loai==='Chi'?'Ghi chú thêm (không bắt buộc)':'Nội dung';$('f-nd').placeholder=r.loai==='Chi'?'Ví dụ: thịt bò, trứng, rau cải':'Ví dụ: công ty cấp thêm';
+ $('f-tien').value=r.tien?vnd(r.tien):'';$('f-nd').value=r.loai==='Chi'&&r.nd===r.nhom?'':r.nd||'';$('l-nd').textContent=r.loai==='Chi'?'Ghi chú thêm':'Nội dung';$('f-nd').placeholder=r.loai==='Chi'?'Không bắt buộc':'Công ty cấp thêm';
  $('f-ngay').value=r.ngay;$('f-loi').textContent='';$('f-xoa').hidden=!!moi;$('k-nhom').hidden=r.loai!=='Chi';$('k-nguoi').hidden=r.loai==='Chuyển sang';
  $('l-nguoi').textContent={'Chi':'Ai đi chợ, trả tiền?','Góp quỹ':'Ai đóng?','Thu khác':'Ai nhận?'}[r.loai];
  veForm();$('d-chi').showModal();if(moi&&!r.tien)$('f-tien').focus();
 }
 function veForm(){
  const nut=(k,v,t)=>`<button type="button" data-a="chon" data-k="${k}" data-v="${esc(v)}" aria-pressed="${F[k]===v}">${esc(t)}</button>`;
- $('f-nhom').innerHTML=Object.keys(NHOM).map(g=>nut('nhom',g,g)).join('');
+ $('f-nhom').innerHTML=Object.entries(HAY).map(([g,t])=>nut('nhom',g,t||g)).join('');
+ const khac=Object.keys(NHOM).filter(g=>!(g in HAY));if(F.nhom&&!(F.nhom in HAY)&&!khac.includes(F.nhom))khac.push(F.nhom);
+ $('f-khac').innerHTML='<option value="">Nhóm khác…</option>'+khac.map(g=>`<option${g===F.nhom?' selected':''}>${esc(g)}</option>`).join('');$('f-khac').classList.toggle('co',khac.includes(F.nhom));
  $('f-nguoi').innerHTML=S.cd.nguoi.filter(p=>!p.nghi||p.id===F.nguoi).map(p=>nut('nguoi',p.id,p.ten)).join('');
  const ung=F.loai==='Chi'&&F.nguoi!==S.cd.quanly;const cs=F.loai==='Chuyển sang';$('k-nguon').hidden=!ung&&!cs;$('l-nguon').textContent=cs?'Tháng trước thừa hay thiếu?':'Trả bằng tiền nào?';
- $('f-nguon').innerHTML=cs?nut('nguon','Thừa','Còn thừa')+nut('nguon','Thiếu','Bị thiếu'):nut('nguon','Ứng','Tiền túi, cần hoàn')+nut('nguon','Quỹ','Tiền quỹ đã đưa trước');
+ $('f-nguon').innerHTML=cs?nut('nguon','Thừa','Còn thừa')+nut('nguon','Thiếu','Bị thiếu'):nut('nguon','Ứng','Tiền túi, cần hoàn')+nut('nguon','Quỹ','Quỹ đã đưa trước');
 }
+$('f-khac').onchange=e=>{F.nhom=e.target.value;F.tay=!!F.nhom;$('f-loi').textContent='';veForm()};
+/* bàn phím điện thoại che trang mà không thu nhỏ trang: co form vào phần còn nhìn thấy */
+if(window.visualViewport){const v=visualViewport,do_=()=>{const g=document.documentElement.style;g.setProperty('--cao',v.height+'px');g.setProperty('--ban',Math.max(0,innerHeight-v.height-v.offsetTop)+'px')};v.addEventListener('resize',do_);v.addEventListener('scroll',do_);do_()}
 $('f-nd').oninput=()=>{if(F.loai==='Chi'&&!F.tay){const g=doanNhom($('f-nd').value);if(g!==F.nhom){F.nhom=g;veForm()}}};
 for(const i of['f-tien','c-muc']){
  $(i).oninput=e=>{const n=so(e.target.value);e.target.value=n?vnd(n):''};
@@ -415,7 +433,7 @@ const viec={
  gop:b=>moForm({id:idMoi(),loai:'Góp quỹ',nd:'Đóng bù '+thangTen(thang).toLowerCase(),tien:Number(b.dataset.t),nguoi:b.dataset.id,ngay:thang===homNay().slice(0,7)?homNay():cuoiThang(thang)},true),
  chuyensang:()=>moForm({id:idMoi(),loai:'Chuyển sang',nd:'Tháng trước chuyển qua',nguoi:S.cd.quanly,nguon:'Thừa',ngay:thang+'-01'},true),
  thukhac:()=>moForm({id:idMoi(),loai:'Thu khác',nd:'',nguoi:S.cd.quanly,ngay:thang===homNay().slice(0,7)?homNay():thang+'-01'},true),
- chon:b=>{F[b.dataset.k]=b.dataset.v;if(b.dataset.k==='nhom')F.tay=true;if(b.dataset.k==='nguoi'&&b.dataset.v!==S.cd.quanly&&!(F.nguon==='Ứng'))F.nguon='Ứng';veForm()},
+ chon:b=>{F[b.dataset.k]=b.dataset.v;$('f-loi').textContent='';if(b.dataset.k==='nhom'){F.tay=true;if(so($('f-tien').value))$('f-tien').blur()}if(b.dataset.k==='nguoi'&&b.dataset.v!==S.cd.quanly&&!(F.nguon==='Ứng'))F.nguon='Ứng';veForm()},
  xoa:()=>{const id=F.id;$('d-chi').close();luu([{id,xoa:1}]);bao('Đã xóa')},
  hoan:b=>{const r=dsHien().filter(x=>x.id===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(r[0].nguoi),()=>hoan(r,''))},
  hoanhet:b=>{const r=tinh(thang).no.filter(x=>x.nguoi===b.dataset.id);hoan(r,homNay());bao('Đã hoàn '+vnd(tong(r))+' MT cho '+ten(b.dataset.id),()=>hoan(r,''))},
@@ -441,7 +459,7 @@ else if(thieuMa){
 else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){if(!(tuMH&&toi)){toi=p;kho.set('toi',p)}boTen()}chay()} /* mở từ biểu tượng: tên đã đổi trên máy được ưu tiên hơn tên trong địa chỉ */
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225111520';
+const BAN='20261225112256';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
