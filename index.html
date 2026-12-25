@@ -97,9 +97,11 @@ input,select{width:100%;min-height:48px;border:1.5px solid var(--vien);border-ra
 <dialog id="d-cd"><form id="form-cd" novalidate>
  <div class="hang"><h2>Cài đặt</h2><button type="button" data-a="dong" class="phu">Đóng</button></div>
  <fieldset><legend>Điện thoại này là của ai?</legend><div class="chon" id="c-toi"></div></fieldset>
+ <div id="c-quy">
  <fieldset><legend>Người trong nhà</legend><div id="c-ng"></div><button type="button" class="phu" data-a="themnguoi">Thêm người</button></fieldset>
  <label for="c-ql">Người giữ quỹ</label><select id="c-ql"></select>
  <label for="c-muc">Mỗi người góp mỗi tháng (MT)</label><input id="c-muc" inputmode="numeric" autocomplete="off">
+ </div>
  <p class="loi" id="c-loi" role="alert"></p>
  <div class="cuoi"><button class="nut">Lưu cài đặt</button></div>
 </form></dialog>
@@ -220,7 +222,10 @@ function ve(){
  document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===tab));
  $('m').innerHTML={so:veSo,quy:veQuy,tk:veTK}[tab](T);
 }
-function dong(r,phu){return`<button class="dong" data-a="sua" data-id="${esc(r.id)}"><span>${esc(r.nd||r.loai)}<small>${phu}</small></span><span class="tien">${r.loai==='Chi'?'':r.nguon==='Thiếu'?'−':'+'}${vnd(r.tien)}</span></button>`}
+/* người giữ quỹ toàn quyền; người khác chỉ ghi khoản chi và sửa khoản của mình khi chưa được hoàn */
+const laQuy=()=>toi===S.cd.quanly;
+const duocSua=r=>laQuy()||r.loai==='Chi'&&!r.hoan&&(r.nguoi===toi||r.ghi===toi);
+function dong(r,phu){const t=duocSua(r)?'button':'div';return`<${t} class="dong"${t==='button'?` data-a="sua" data-id="${esc(r.id)}"`:''}><span>${esc(r.nd||r.loai)}<small>${phu}</small></span><span class="tien">${r.loai==='Chi'?'':r.nguon==='Thiếu'?'−':'+'}${vnd(r.tien)}</span></${t}>`}
 const nhan=r=>r.nguon!=='Ứng'?'':r.hoan?' <span class="the x">đã hoàn '+esc(ngayVN(r.hoan))+'</span>':' <span class="the">chờ hoàn</span>';
 function veSo(T){
  if(!T.chi.length)return'<p class="trong">Tháng này chưa ghi khoản nào.<br>Đi chợ xong bấm nút vàng bên dưới.</p>';
@@ -228,20 +233,20 @@ function veSo(T){
  return Object.keys(n).sort().reverse().map(d=>{const t=new Date(d+'T12:00');return`<div class="ngay"><span>${['Chủ nhật','Thứ 2','Thứ 3','Thứ 4','Thứ 5','Thứ 6','Thứ 7'][t.getDay()]}, ${esc(ngayVN(d))}</span><span>${vnd(tong(n[d]))}</span></div>`+n[d].reverse().map(r=>dong(r,(r.nd===r.nhom?'':esc(r.nhom)+' · ')+esc(ten(r.nguoi))+nhan(r))).join('')}).join('');
 }
 function veQuy(T){
- const ql=S.cd.quanly,laQL=toi===ql;let h=`<div class="hai"><div class="o">Tiền mặt ${esc(ten(ql))} đang giữ<div class="so2">${vnd(T.mat)}</div></div><div class="o">Còn phải hoàn<div class="so2">${vnd(tong(T.no))}</div></div></div>`;
+ const ql=S.cd.quanly,laQL=laQuy();let h=`<div class="hai"><div class="o">Tiền mặt ${esc(ten(ql))} đang giữ<div class="so2">${vnd(T.mat)}</div></div><div class="o">Còn phải hoàn<div class="so2">${vnd(tong(T.no))}</div></div></div>`;
  h+='<h2>Cần hoàn cho người ứng tiền</h2>';
  if(!T.no.length)h+='<p>Không còn khoản nào chờ hoàn.</p>';
  for(const p of S.cd.nguoi){const a=T.no.filter(r=>r.nguoi===p.id);if(!a.length)continue;
   h+=`<div class="o"><div class="hang"><span><b>${esc(p.ten)}</b><div class="so2">${vnd(tong(a))}</div></span>${laQL?`<button class="nut" data-a="hoanhet" data-id="${esc(p.id)}">Đã chuyển hết</button>`:''}</div>`+
   a.sort((x,y)=>x.ngay<y.ngay?-1:1).map(r=>`<div class="dong"><span>${esc(r.nd)}<small>${esc(ngayVN(r.ngay))} · ${vnd(r.tien)} MT</small></span>${laQL?`<button class="phu" style="background:var(--bg)" data-a="hoan" data-id="${esc(r.id)}">Đã chuyển</button>`:''}</div>`).join('')+'</div>'}
  if(T.no.length&&!laQL)h+=`<p>${esc(ten(ql))} chuyển tiền xong sẽ bấm xác nhận trên máy của mình.</p>`;
- h+=`<h2>Tháng trước chuyển qua</h2><div class="o">${T.dau<0?'Thiếu, trừ vào quỹ tháng này':T.dau?'Thừa, cộng vào quỹ tháng này':'Không thừa, không thiếu'}<div class="so2">${vnd(T.dau)}</div></div>`+T.cs.map(r=>dong(r,'Nhập tay, bấm để sửa')).join('');
- if(!T.coTruoc&&!T.cs.length)h+='<div class="nuts"><button class="phu" data-a="chuyensang">Nhập tiền thừa/thiếu tháng trước</button></div>';
+ h+=`<h2>Tháng trước chuyển qua</h2><div class="o">${T.dau<0?'Thiếu, trừ vào quỹ tháng này':T.dau?'Thừa, cộng vào quỹ tháng này':'Không thừa, không thiếu'}<div class="so2">${vnd(T.dau)}</div></div>`+T.cs.map(r=>dong(r,laQL?'Nhập tay, bấm để sửa':'Nhập tay')).join('');
+ if(!T.coTruoc&&!T.cs.length)h+=!laQL?'':'<div class="nuts"><button class="phu" data-a="chuyensang">Nhập tiền thừa/thiếu tháng trước</button></div>';
  else if(T.coTruoc)h+='<p>Web tự tính từ sổ tháng trước.</p>';
  h+='<h2>Góp quỹ '+thangTen(thang).toLowerCase()+'</h2>';
  for(const p of dangO()){const d=tong(T.thu.filter(r=>r.loai==='Góp quỹ'&&r.nguoi===p.id)),th=S.cd.muc-d;
-  h+=`<div class="dong"><span><b>${esc(p.ten)}</b><small>${d?'Đã góp '+vnd(d)+(th>0?', còn thiếu '+vnd(th):''):'Chưa góp'}</small></span>${th>0?`<button class="phu" data-a="gop" data-id="${esc(p.id)}" data-t="${th}">Ghi đã góp</button>`:'<span class="the x">đủ</span>'}</div>`}
- h+='<div class="nuts"><button class="phu" data-a="thukhac">+ Thu khác (công ty cấp, tiền thừa…)</button></div>';
+  h+=`<div class="dong"><span><b>${esc(p.ten)}</b><small>${d?'Đã góp '+vnd(d)+(th>0?', còn thiếu '+vnd(th):''):'Chưa góp'}</small></span>${th>0?!laQL?'':`<button class="phu" data-a="gop" data-id="${esc(p.id)}" data-t="${th}">Ghi đã góp</button>`:'<span class="the x">đủ</span>'}</div>`}
+ h+=!laQL?`<p>${esc(ten(ql))} nhận tiền rồi ghi vào đây.</p>`:'<div class="nuts"><button class="phu" data-a="thukhac">+ Thu khác (công ty cấp, tiền thừa…)</button></div>';
  return h+T.thu.map(r=>dong(r,esc(ngayVN(r.ngay))+' · '+esc(ten(r.nguoi)))).join('');
 }
 function veTK(T){
@@ -293,7 +298,7 @@ $('form').onsubmit=e=>{e.preventDefault();
 };
 /* ----- cài đặt ----- */
 let C;
-function moCD(){C={toi,nguoi:S.cd.nguoi.map(p=>({...p})),ql:S.cd.quanly};$('c-muc').value=vnd(S.cd.muc);$('c-loi').textContent='';veCD();$('d-cd').showModal()}
+function moCD(){C={toi,nguoi:S.cd.nguoi.map(p=>({...p})),ql:S.cd.quanly};$('c-muc').value=vnd(S.cd.muc);$('c-loi').textContent='';$('c-quy').hidden=!laQuy();veCD();$('d-cd').showModal()}
 function veCD(){
  $('c-toi').innerHTML=C.nguoi.filter(p=>!p.nghi).map(p=>`<button type="button" data-a="latoi" data-id="${esc(p.id)}" aria-pressed="${C.toi===p.id}">${esc(p.ten||'…')}</button>`).join('');
  $('c-ng').innerHTML=C.nguoi.map((p,i)=>`<div class="ng"><input aria-label="Tên người ${i+1}" id="c-ten${i}" data-i="${i}" value="${esc(p.ten)}" maxlength="40"><button type="button" class="phu" data-a="nghi" data-i="${i}">${p.nghi?'Ở lại':'Đã chuyển đi'}</button></div>`).join('');
@@ -342,7 +347,7 @@ const viec={
  tab:b=>{tab=b.dataset.v;ve();scrollTo(0,0)},
  lui:()=>{thang=doiThang(thang,-1);ve()},toi:()=>{if(thang<homNay().slice(0,7)){thang=doiThang(thang,1);ve()}},
  them:()=>{const p=toi||S.cd.quanly;moForm({id:idMoi(),loai:'Chi',nhom:'',nguoi:p,nguon:'Ứng',ngay:homNay()},true)},
- sua:b=>{const r=dsHien().find(x=>x.id===b.dataset.id);if(r)moForm(r)},
+ sua:b=>{const r=dsHien().find(x=>x.id===b.dataset.id);if(r&&duocSua(r))moForm(r)},
  gop:b=>moForm({id:idMoi(),loai:'Góp quỹ',nd:'Góp quỹ '+thangTen(thang).toLowerCase(),tien:Number(b.dataset.t),nguoi:b.dataset.id,ngay:thang===homNay().slice(0,7)?homNay():thang+'-01'},true),
  chuyensang:()=>moForm({id:idMoi(),loai:'Chuyển sang',nd:'Tháng trước chuyển qua',nguoi:S.cd.quanly,nguon:'Thừa',ngay:thang+'-01'},true),
  thukhac:()=>moForm({id:idMoi(),loai:'Thu khác',nd:'',nguoi:S.cd.quanly,ngay:thang===homNay().slice(0,7)?homNay():thang+'-01'},true),
@@ -355,7 +360,7 @@ const viec={
  nghi:b=>{const p=C.nguoi[b.dataset.i];if(!p.nghi&&p.id===C.ql){$('c-loi').textContent='Chọn người giữ quỹ khác trước đã.';return}p.nghi=p.nghi?0:1;if(p.nghi&&C.toi===p.id)C.toi=null;veCD()},
  themnguoi:()=>{C.nguoi.push({id:'p'+(Math.max(...C.nguoi.map(p=>Number(p.id.slice(1))))+1),ten:'Người mới',nghi:0});veCD()}
 };
-document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&(S||b.dataset.a==='dong'))viec[b.dataset.a](b)});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b&&/^(gop|chuyensang|thukhac|hoan|hoanhet|nghi|themnguoi)$/.test(b.dataset.a)&&!laQuy())return;if(b&&(S||b.dataset.a==='dong'))viec[b.dataset.a](b)});
 const thieuMa=giai||location.hostname.endsWith('.github.io')&&!may;
 if(thu&&!thieuMa){if(!S)S=mau();if(!toi)toi='p1'}
 const chay=()=>{trangThai();ve();dongBo()};
@@ -369,7 +374,7 @@ else if(thieuMa){
 else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225083543';
+const BAN='20261225083852';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
