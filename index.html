@@ -386,16 +386,17 @@ else if(thieuMa){
 else{const p=ngan?.[2]?'p'+ngan[2]:location.hash.match(/toi=(p\d+)/)?.[1];if(p){toi=p;kho.set('toi',p)}chay()}
 if(!run)window.addEventListener('hashchange',()=>location.reload());
 /* trang ngoài Google: thấy có bản mới thì tự tải lại, trừ lúc đang mở form. BAN do cong-cu/dua-len.sh ghi */
-const BAN='20261225103529';
+const BAN='20261225103830';
 let lucXem=0;
 async function xemBanMoi(){
  if(run||!location.protocol.startsWith('http')||Date.now()-lucXem<300000)return;
  lucXem=Date.now();
  try{
   const moi=(await(await fetch(location.pathname,{cache:'reload'})).text()).match(/BAN='(\d+)'/)?.[1];
-  if(!moi||moi===BAN||sessionStorage.getItem('ncv-ban')===moi)return;
+  if(!moi||moi===BAN||Date.now()-Number(sessionStorage.getItem('ncv-tai')||0)<30000)return;
   if(document.querySelector('dialog[open]')){lucXem=0;return}
-  sessionStorage.setItem('ncv-ban',moi);location.reload();
+  sessionStorage.setItem('ncv-tai',Date.now()); /* chặn tải lại liên tục */
+  location.reload();
  }catch{}
 }
 xemBanMoi();
